@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Hyundai Parts - Gestão de Vendas & Encomendas</title>
+    <style>
+        :root {
+            --hyundai-navy: #002C5F;
+            --hyundai-blue: #0072BC;
+            --hyundai-silver: #E5E5E5;
+            --accent-gold: #A39161;
+            --success-green: #28a745;
+        }
+
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #f0f2f5; margin: 0; padding: 20px; color: #333; }
+        
+        .main-container { max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 350px 1fr; gap: 20px; }
+
+        /* Painel Lateral */
+        .sidebar { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); border-top: 5px solid var(--hyundai-navy); height: fit-content; }
+        .sidebar h2 { color: var(--hyundai-navy); font-size: 1.2rem; margin-top: 0; border-bottom: 2px solid var(--hyundai-silver); padding-bottom: 10px; }
+        
+        .input-group { margin-bottom: 12px; }
+        label { display: block; font-size: 0.75rem; font-weight: bold; margin-bottom: 4px; color: var(--hyundai-navy); }
+        input, select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; font-size: 0.9rem; }
+        
+        .btn { width: 100%; padding: 12px; border: none; border-radius: 4px; font-weight: bold; cursor: pointer; color: white; transition: 0.3s; margin-top: 5px; text-transform: uppercase; }
+        .btn-venda { background: var(--hyundai-blue); }
+        .btn-venda:hover { background: var(--hyundai-navy); }
+        .btn-encomenda { background: var(--accent-gold); }
+        
+        /* Dashboard de Metas */
+        .metas-card { background: var(--hyundai-silver); padding: 15px; border-radius: 6px; margin-top: 20px; }
+        .progress-bg { background: white; height: 20px; border-radius: 10px; margin: 10px 0; border: 1px solid #ddd; overflow: hidden; }
+        .progress-bar { height: 100%; width: 0%; background: linear-gradient(90deg, var(--hyundai-blue), var(--hyundai-navy)); transition: 0.5s; }
+
+        /* Área de Tabelas */
+        .content-area { display: flex; flex-direction: column; gap: 20px; }
+        .table-card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .table-card h3 { margin-top: 0; color: var(--hyundai-navy); font-size: 1.1rem; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        
+        .scroll-table { max-height: 350px; overflow-y: auto; margin-top: 10px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th { background: #f8f9fa; color: var(--hyundai-navy); padding: 10px; text-align: left; position: sticky; top: 0; border-bottom: 2px solid #ddd; z-index: 1; }
+        td { padding: 10px; border-bottom: 1px solid #eee; }
+
+        .client-name { font-weight: bold; color: var(--hyundai-navy); text-transform: uppercase; }
+        .badge-date { background: #e9ecef; padding: 2px 5px; border-radius: 3px; font-size: 0.75rem; }
+    </style>
+</head>
+<body>
+
+<div class="main-container">
+    
+    <div class="sidebar">
+        <h2>REGISTROS</h2>
+        
+        <div class="input-group">
+            <label>TIPO DE OPERAÇÃO</label>
+            <select id="tipoOperacao" onchange="alternarCampos()">
+                <option value="VENDA">Venda Realizada</option>
+                <option value="ENCOMENDA">Pedido de Encomenda</option>
+            </select>
+        </div>
+
+        <div class="input-group">
+            <label id="labelDataA">DATA DA OPERAÇÃO</label>
+            <input type="date" id="dataOperacao">
+        </div>
+
+        <div id="camposEncomenda" style="display:none; background: #fff9eb; padding: 10px; border-radius: 5px; border: 1px dashed var(--accent-gold); margin-bottom: 15px;">
+            <div class="input-group">
+                <label>NOME DO CLIENTE</label>
+                <input type="text" id="nomeCliente" placeholder="Ex: João Silva">
+            </div>
+            <div class="input-group">
+                <label>PREVISÃO DE CHEGADA</label>
+                <input type="date" id="dataPrevisao">
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label>VALOR (R$)</label>
+            <input type="number" id="valorInput" step="0.01" placeholder="0.00">
+        </div>
+
+        <div class="input-group">
+            <label>OBSERVAÇÃO / PEÇA</label>
+            <input type="text" id="obsInput" placeholder="Ex: Filtro de Óleo HB20">
+        </div>
+
+        <button id="btnPrincipal" class="btn btn-venda" onclick="processarLançamento()">Registrar Venda</button>
+
+        <div class="metas-card">
+            <div style="display:flex; justify-content:space-between; font-weight:bold; font-size:0.8rem;">
+                <span>Total em Vendas:</span>
+                <span id="txtTotal">R$ 0,00</span>
+            </div>
+            <div class="progress-bg"><div id="barraProgresso" class="progress-bar"></div></div>
+            <div id="statusMeta" style="font-size:0.8rem; font-weight:bold; text-align:center; color:#cc0000">Aguardando vendas</div>
+            <div style="margin-top:10px; font-size:0.85rem; border-top: 1px solid #bbb; padding-top: 5px;">
+                Comissão: <strong id="txtComissao" style="color:var(--hyundai-blue)">R$ 0,00 (0,0%)</strong>
+            </div>
+        </div>
+    </div>
+
+    <div class="content-area">
+        
+        <div class="table-card" style="border-top: 4px solid var(--hyundai-blue);">
+            <h3>VENDAS REALIZADAS 💰</h3>
+            <div class="scroll-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Valor</th>
+                            <th>Observação / Peça</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaVendas"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="table-card" style="border-top: 4px solid var(--accent-gold);">
+            <h3>ENCOMENDAS E PEDIDOS 📦</h3>
+            <div class="scroll-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Pedido</th>
+                            <th>Previsão</th>
+                            <th>Cliente</th>
+                            <th>Valor Est.</th>
+                            <th>Observação</th>
+                        </tr>
+                    </thead>
+                    <tbody id="listaEncomendas"></tbody>
+                </table>
+            </div>
+        </div>
+        
+    </div>
+</div>
+
+<script>
+    let totalVendidoMeta = 0;
+
+    window.onload = () => {
+        const hoje = new Date().toISOString().split('T')[0];
+        document.getElementById('dataOperacao').value = hoje;
+        document.getElementById('dataPrevisao').value = hoje;
+    };
+
+    function alternarCampos() {
+        const tipo = document.getElementById('tipoOperacao').value;
+        const camposEnc = document.getElementById('camposEncomenda');
+        const btn = document.getElementById('btnPrincipal');
+        const labelDataA = document.getElementById('labelDataA');
+
+        if (tipo === 'ENCOMENDA') {
+            camposEnc.style.display = 'block';
+            btn.innerText = 'Registrar Pedido';
+            btn.className = 'btn btn-encomenda';
+            labelDataA.innerText = 'DATA DO PEDIDO';
+        } else {
+            camposEnc.style.display = 'none';
+            btn.innerText = 'Registrar Venda';
+            btn.className = 'btn btn-venda';
+            labelDataA.innerText = 'DATA DA VENDA';
+        }
+    }
+
+    function processarLançamento() {
+        const tipo = document.getElementById('tipoOperacao').value;
+        const dataOp = document.getElementById('dataOperacao').value;
+        const valor = parseFloat(document.getElementById('valorInput').value);
+        const obs = document.getElementById('obsInput').value || "---";
+
+        if (isNaN(valor) || valor <= 0 || !dataOp) {
+            alert("Por favor, preencha a data e o valor corretamente.");
+            return;
+        }
+
+        const dataBr = dataOp.split('-').reverse().slice(0,2).join('/'); 
+
+        if (tipo === 'VENDA') {
+            totalVendidoMeta += valor;
+            const tabela = document.getElementById('listaVendas');
+            const linha = tabela.insertRow(0);
+            linha.innerHTML = `
+                <td><span class="badge-date">${dataBr}</span></td> 
+                <td style="color:var(--success-green); font-weight:bold">R$ ${valor.toLocaleString('pt-BR', {minimumFractionDigits:2})}</td> 
+                <td>${obs}</td>`;
+            atualizarMetas();
+        } else {
+            const cliente = document.getElementById('nomeCliente').value || "Não informado";
+            const dataPrev = document.getElementById('dataPrevisao').value;
+            const dataPrevBr = dataPrev ? dataPrev.split('-').reverse().slice(0,2).join('/') : "--/--";
+            
+            const tabela = document.getElementById('listaEncomendas');
+            const linha = tabela.insertRow(0);
+            linha.innerHTML = `
+                <td>${dataBr}</td> 
+                <td><b style="color:var(--accent-gold)">🚚 ${dataPrevBr}</b></td> 
+                <td class="client-name">${cliente}</td>
+                <td>R$ ${valor.toLocaleString('pt-BR', {minimumFractionDigits:2})}</td> 
+                <td>${obs}</td>`;
+        }
+
+        document.getElementById('valorInput').value = "";
+        document.getElementById('obsInput').value = "";
+        document.getElementById('nomeCliente').value = "";
+    }
+
+    function atualizarMetas() {
+        let pct = 0;
+        let msg = "";
+        
+        if (totalVendidoMeta >= 15000) { pct = 2.0; msg = "🏆 NÍVEL OURO (2.0%)"; }
+        else if (totalVendidoMeta >= 10000) { pct = 1.5; msg = "🔥 NÍVEL PRATA (1.5%)"; }
+        else if (totalVendidoMeta >= 5000) { pct = 1.0; msg = "✅ NÍVEL BRONZE (1.0%)"; }
+        else { 
+            pct = 0; 
+            msg = `Faltam R$ ${(5000 - totalVendidoMeta).toLocaleString('pt-BR', {minimumFractionDigits:2})} para comissão`;
+        }
+
+        const comissao = totalVendidoMeta * (pct/100);
+        
+        document.getElementById('txtTotal').innerText = `R$ ${totalVendidoMeta.toLocaleString('pt-BR', {minimumFractionDigits:2})}`;
+        document.getElementById('txtComissao').innerText = `R$ ${comissao.toLocaleString('pt-BR', {minimumFractionDigits:2})} (${pct.toFixed(1)}%)`;
+        document.getElementById('statusMeta').innerText = msg;
+        document.getElementById('statusMeta').style.color = (pct > 0) ? "green" : "#cc0000";
+        
+        let barra = (totalVendidoMeta / 15000) * 100;
+        document.getElementById('barraProgresso').style.width = Math.min(barra, 100) + "%";
+    }
+</script>
+
+</body>
+</html>
